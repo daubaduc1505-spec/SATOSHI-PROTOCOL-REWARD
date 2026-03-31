@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SATOSHI PROTOCOL | BTC Rewards</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0a;
+            font-family: 'Press Start 2P', monospace;
+            color: #0f0;
+            overflow-x: hidden;
+        }
+        .pixel-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, #0a0a0a 0px, #0a0a0a 2px, #1a1a1a 2px, #1a1a1a 4px);
+            z-index: -2;
+        }
+        .pixel-bg::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(90deg, rgba(0,255,0,0.03) 0px, rgba(0,255,0,0.03) 1px, transparent 1px, transparent 4px);
+            pointer-events: none;
+        }
+        #btc-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .btc-particle {
+            position: absolute;
+            font-size: 32px;
+            font-weight: bold;
+            animation: fall linear infinite;
+            opacity: 0.7;
+            text-shadow: 0 0 5px #f7931a;
+            font-family: monospace;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 0.9; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+        .pixel-card {
+            background: rgba(0,0,0,0.85);
+            border: 3px solid #0f0;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 8px 8px 0 rgba(0,255,0,0.3);
+            transition: 0.1s linear;
+        }
+        .pixel-card:hover { transform: translate(-2px, -2px); box-shadow: 10px 10px 0 rgba(0,255,0,0.4); }
+        .pixel-card h2 { font-size: 16px; margin-bottom: 20px; text-align: center; color: #0f0; letter-spacing: 2px; }
+        .pixel-header { text-align: center; margin-bottom: 30px; }
+        .pixel-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 0 #0f0;
+            color: #0f0;
+            animation: glitch 3s infinite;
+        }
+        @keyframes glitch {
+            0%,100% { transform: skew(0deg); text-shadow: 4px 4px 0 #0f0; }
+            96% { transform: skew(2deg,1deg); text-shadow: -2px 0 #ff0000, 2px 0 #0f0; }
+            97% { transform: skew(-1deg,-2deg); text-shadow: 2px 0 #ff0000, -2px 0 #0f0; }
+        }
+        .social-links { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin: 15px 0; }
+        .pixel-btn {
+            background: #000;
+            border: 2px solid #0f0;
+            color: #0f0;
+            padding: 14px 28px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            text-decoration: none;
+            transition: 0.1s;
+            display: inline-block;
+        }
+        .pixel-btn:hover { background: #0f0; color: #000; transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #0f0; }
+        .address-badge {
+            font-size: 9px;
+            background: rgba(0,0,0,0.6);
+            padding: 8px;
+            border-radius: 4px;
+            display: inline-flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+            border: 1px dashed #0f0;
+        }
+        .copy-addr {
+            cursor: pointer;
+            background: #111;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            transition: 0.1s;
+        }
+        .copy-addr:hover { background: #0f0; color: #000; }
+        .countdown-timer, .cycle-timer { display: flex; justify-content: center; gap: 20px; margin: 20px 0; flex-wrap: wrap; }
+        .countdown-block, .cycle-block { text-align: center; min-width: 90px; }
+        .countdown-block span, .cycle-block span {
+            font-size: 48px;
+            background: #000;
+            border: 2px solid #0f0;
+            padding: 15px;
+            display: inline-block;
+            min-width: 100px;
+            color: #0f0;
+        }
+        .cycle-block span { font-size: 56px; min-width: 120px; }
+        .countdown-block label, .cycle-block label { font-size: 10px; margin-top: 8px; display: block; color: #0f0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .stats-card { display: flex; align-items: center; gap: 15px; }
+        .stats-icon { font-size: 42px; }
+        .stats-content label { font-size: 9px; color: #0f0; display: block; margin-bottom: 6px; }
+        .stats-value { font-size: 22px; font-weight: bold; word-break: break-word; }
+        .usd-value { font-size: 11px; color: #ffaa33; margin-left: 6px; }
+        .price-change-positive { color: #0f0; }
+        .price-change-negative { color: #f00; }
+        .leaderboard-table { overflow-x: auto; }
+        .leaderboard-header, .leaderboard-row {
+            display: grid;
+            grid-template-columns: 50px 2fr 1fr 1fr 1.2fr;
+            gap: 8px;
+            padding: 10px;
+            font-size: 9px;
+        }
+        .leaderboard-header { background: rgba(0,255,0,0.1); border-bottom: 2px solid #0f0; font-weight: bold; }
+        .leaderboard-row { border-bottom: 1px solid rgba(0,255,0,0.2); }
+        .leaderboard-row:hover { background: rgba(0,255,0,0.1); }
+        .leaderboard-rank { font-weight: bold; color: #ffaa33; }
+        .leaderboard-balance, .leaderboard-percentage, .leaderboard-rewards { text-align: right; }
+        
+        /* Bonding Curve Progress Bar */
+        .bonding-container {
+            margin: 15px 0;
+            text-align: center;
+        }
+        .bonding-label {
+            font-size: 10px;
+            margin-bottom: 8px;
+            color: #ffaa33;
+        }
+        .bonding-bar {
+            background: #1a1a1a;
+            border: 2px solid #0f0;
+            border-radius: 10px;
+            height: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+        .bonding-fill {
+            background: linear-gradient(90deg, #0f0, #ffaa33);
+            width: 0%;
+            height: 100%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: #000;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        /* Music Visualizer (Sound Waves) */
+        .visualizer-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.85);
+            border: 2px solid #0f0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            z-index: 100;
+        }
+        .wave {
+            width: 4px;
+            height: 20px;
+            background: #0f0;
+            margin: 0 2px;
+            animation: wave 0.5s ease infinite alternate;
+        }
+        .wave:nth-child(1) { animation-delay: 0s; height: 10px; }
+        .wave:nth-child(2) { animation-delay: 0.1s; height: 25px; }
+        .wave:nth-child(3) { animation-delay: 0.2s; height: 35px; }
+        .wave:nth-child(4) { animation-delay: 0.3s; height: 20px; }
+        .wave:nth-child(5) { animation-delay: 0.4s; height: 30px; }
+        .wave:nth-child(6) { animation-delay: 0.5s; height: 15px; }
+        .wave:nth-child(7) { animation-delay: 0.6s; height: 28px; }
+        .wave:nth-child(8) { animation-delay: 0.7s; height: 18px; }
+        @keyframes wave {
+            0% { height: 8px; opacity: 0.5; }
+            100% { height: 35px; opacity: 1; }
+        }
+        
+        /* Status Logs */
+        .status-logs {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 8px;
+            font-family: monospace;
+            background: #000;
+            border: 1px solid #0f0;
+            padding: 8px;
+            margin-top: 15px;
+        }
+        .status-log {
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(0,255,0,0.2);
+            display: flex;
+            gap: 10px;
+        }
+        .log-time { color: #ffaa33; }
+        .log-info { color: #0f0; }
+        .log-success { color: #0f0; }
+        .log-error { color: #f00; }
+        .log-warning { color: #ffaa33; }
+        
+        .music-player {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #000;
+            border: 2px solid #0f0;
+            padding: 8px 12px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            font-size: 9px;
+        }
+        .pixel-btn-small {
+            background: #000;
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 4px 8px;
+            font-family: monospace;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .now-playing { color: #ffaa33; font-size: 8px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .token-mint { font-size: 10px; background: #111; padding: 4px 12px; border-radius: 20px; display: inline-block; margin-top: 5px; }
+        .blink { animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        @media (max-width: 700px) {
+            .pixel-title { font-size: 28px; }
+            .countdown-block span, .cycle-block span { font-size: 28px; min-width: 65px; padding: 8px; }
+            .pixel-btn { padding: 10px 18px; font-size: 10px; }
+            .stats-value { font-size: 16px; }
+            .visualizer-container { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="pixel-bg"></div>
+<div id="btc-container"></div>
+
+<!-- Music Visualizer (Sound Waves) -->
+<div class="visualizer-container">
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+</div>
+
+<div class="container">
+    <div class="pixel-header">
+        <h1 class="pixel-title" id="main-title">₿ SATOSHI PROTOCOL ₿</h1>
+        <div class="token-mint">📌 <span id="token-symbol">$SATOSHI</span> | <span id="token-mint" class="copy-addr">AyKA6c...pgpump</span> 📋</div>
+        <div class="social-links">
+            <a id="link-x" href="#" target="_blank" class="pixel-btn">🐦 X COMMUNITY</a>
+            <a id="link-telegram" href="#" target="_blank" class="pixel-btn">📱 TELEGRAM</a>
+            <a id="link-pumpfun" href="#" target="_blank" class="pixel-btn">🎯 PUMP.FUN</a>
+        </div>
+        <div class="address-badge">
+            <span>💰 Reward: <span id="reward-wallet" class="copy-addr">2Q7AYF...PQDWd</span></span>
+            <span>💸 Fee: <span id="fee-wallet" class="copy-addr">7g8d6e...tfzR</span></span>
+        </div>
+    </div>
+
+    <!-- SATOSHI COUNTDOWN -->
+    <div class="pixel-card countdown-card">
+        <h2>🎂 SATOSHI NAKAMOTO'S BIRTHDAY 🎂</h2>
+        <div class="countdown-timer" id="satoshi-countdown">
+            <div class="countdown-block"><span id="satoshi-days">00</span><label>DAYS</label></div>
+            <div class="countdown-block"><span id="satoshi-hours">00</span><label>HOURS</label></div>
+            <div class="countdown-block"><span id="satoshi-minutes">00</span><label>MINUTES</label></div>
+            <div class="countdown-block"><span id="satoshi-seconds">00</span><label>SECONDS</label></div>
+        </div>
+        <div class="cycle-info">📅 April 5, 2026 — Honoring the Vision</div>
+    </div>
+
+    <!-- REWARD CYCLE -->
+    <div class="pixel-card cycle-card">
+        <h2>⏱️ NEXT BTC DISTRIBUTION IN</h2>
+        <div class="cycle-timer" id="cycle-countdown">
+            <div class="cycle-block"><span id="cycle-minutes">60</span><label>MINUTES</label></div>
+            <div class="cycle-block"><span id="cycle-seconds">00</span><label>SECONDS</label></div>
+        </div>
+        <div class="cycle-info">🎯 CYCLE #<span id="cycle-number">1</span> | EVERY <span id="cycle-duration">60</span> MINUTES</div>
+    </div>
+
+    <!-- BONDING CURVE PROGRESS -->
+    <div class="pixel-card">
+        <h2>📈 BONDING CURVE PROGRESS</h2>
+        <div class="bonding-container">
+            <div class="bonding-label">Progress to Graduation: <span id="bonding-percent">0</span>%</div>
+            <div class="bonding-bar">
+                <div class="bonding-fill" id="bonding-fill" style="width: 0%;">0%</div>
+            </div>
+            <div class="cycle-info" style="margin-top: 8px;">🎯 <span id="sol-raised">0</span> SOL raised | Need <span id="sol-needed">34,551</span> SOL to graduate</div>
+        </div>
+    </div>
+
+    <!-- MARKET STATS (REAL-TIME) -->
+    <div class="stats-grid">
+        <div class="pixel-card stats-card"><div class="stats-icon">📈</div><div class="stats-content"><label>MARKET CAP</label><div class="stats-value"><span id="market-cap">$0</span><span class="usd-value" id="market-cap-change"></span></div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">💵</div><div class="stats-content"><label>TOKEN PRICE</label><div class="stats-value"><span id="token-price">$0</span><span class="usd-value" id="price-change"></span></div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">🔄</div><div class="stats-content"><label>24H VOLUME</label><div class="stats-value"><span id="volume-24h">$0</span></div></div></div>
+    </div>
+
+    <!-- WALLET STATS -->
+    <div class="stats-grid">
+        <div class="pixel-card stats-card"><div class="stats-icon">💰</div><div class="stats-content"><label>TOTAL BTC DISTRIBUTED</label><div class="stats-value"><span id="total-btc">0.00</span> BTC <span class="usd-value">($<span id="total-usd">0</span>)</span></div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">📊</div><div class="stats-content"><label>DISTRIBUTION CYCLES</label><div class="stats-value"><span id="total-cycles">0</span></div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">⏳</div><div class="stats-content"><label>ACCUMULATING BTC</label><div class="stats-value"><span id="accumulating-btc">0.00</span> BTC <span class="usd-value">($<span id="accumulating-usd">0</span>)</span></div></div></div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="pixel-card stats-card"><div class="stats-icon">🏦</div><div class="stats-content"><label>FEE WALLET (SOL)</label><div class="stats-value" id="fee-wallet-info">0.00 SOL</div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">💰</div><div class="stats-content"><label>REWARD WALLET (BTC)</label><div class="stats-value" id="reward-wallet-info">0.0000 BTC</div></div></div>
+        <div class="pixel-card stats-card"><div class="stats-icon">👥</div><div class="stats-content"><label>TOTAL HOLDERS</label><div class="stats-value blink" id="total-holders">0</div></div></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="pixel-card leaderboard-card">
+        <h2>🏆 TOP <span id="leaderboard-symbol">$SATOSHI</span> HOLDERS 🏆</h2>
+        <div class="leaderboard-table">
+            <div class="leaderboard-header">
+                <span>#</span><span>WALLET</span><span>BALANCE</span><span>% SUPPLY</span><span>NEXT REWARD</span>
+            </div>
+            <div id="leaderboard-list"></div>
+        </div>
+    </div>
+
+    <!-- SYSTEM STATUS LOGS -->
+    <div class="pixel-card">
+        <h2>🤖 SYSTEM STATUS</h2>
+        <div id="status-logs" class="status-logs">
+            <div class="status-log"><span class="log-time">[Starting]</span> <span class="log-info">Initializing system...</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="music-player" id="music-player-area">
+    <button id="music-toggle" class="pixel-btn-small">🔊 PLAY</button>
+    <div class="now-playing" id="now-playing">🎵 EDM READY</div>
+</div>
+<iframe id="youtube-music" width="0" height="0" style="display:none" allow="autoplay; encrypted-media"></iframe>
+
+<script>
+    // ========== CONFIGURATION ==========
+    const API_URL = 'http://localhost:3001';
+    const TOKEN_MINT = 'AyKA6c7NV2Edco5xB3dbez8q7G3wvq4mFASRz5pgpump';
+    
+    let btcPrice = 65000;
+    let totalCyclesFromBackend = 0;
+    
+    // ========== HELPER FUNCTIONS ==========
+    function copyText(text) {
+        navigator.clipboard.writeText(text);
+        alert("✅ Copied: " + text.slice(0,10)+"...");
+    }
+    window.copyText = copyText;
+    
+    function addStatusLog(message, type = 'info') {
+        const logContainer = document.getElementById('status-logs');
+        if (!logContainer) return;
+        
+        const time = new Date().toLocaleTimeString();
+        const logEntry = document.createElement('div');
+        logEntry.className = 'status-log';
+        logEntry.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${message}</span>`;
+        logContainer.appendChild(logEntry);
+        
+        while (logContainer.children.length > 20) {
+            logContainer.removeChild(logContainer.firstChild);
+        }
+        logContainer.scrollTop = logContainer.scrollHeight;
+    }
+    
+    // ========== BTC RAIN ==========
+    function createFallingBTC() {
+        const container = document.getElementById('btc-container');
+        if (!container) return;
+        setInterval(() => {
+            const btc = document.createElement('div');
+            btc.className = 'btc-particle';
+            btc.innerHTML = '₿';
+            btc.style.left = Math.random() * 100 + '%';
+            btc.style.animationDuration = 5 + Math.random() * 6 + 's';
+            btc.style.fontSize = 36 + Math.random() * 28 + 'px';
+            btc.style.fontWeight = 'bold';
+            btc.style.color = '#f7931a';
+            btc.style.textShadow = '0 0 6px #ffaa33';
+            btc.style.opacity = 0.6 + Math.random() * 0.4;
+            container.appendChild(btc);
+            setTimeout(() => btc.remove(), 10000);
+        }, 1600);
+    }
+    
+    // ========== SATOSHI COUNTDOWN ==========
+    function startSatoshiCountdown() {
+        const targetDate = new Date(2026, 3, 5, 0, 0, 0);
+        function update() {
+            const now = new Date();
+            const diff = targetDate - now;
+            if (diff <= 0) {
+                document.getElementById('satoshi-days').textContent = '00';
+                document.getElementById('satoshi-hours').textContent = '00';
+                document.getElementById('satoshi-minutes').textContent = '00';
+                document.getElementById('satoshi-seconds').textContent = '00';
+                return;
+            }
+            document.getElementById('satoshi-days').textContent = Math.floor(diff / (1000*60*60*24)).toString().padStart(2,'0');
+            document.getElementById('satoshi-hours').textContent = Math.floor((diff % (1000*60*60*24)) / (1000*60*60)).toString().padStart(2,'0');
+            document.getElementById('satoshi-minutes').textContent = Math.floor((diff % (1000*60*60)) / (1000*60)).toString().padStart(2,'0');
+            document.getElementById('satoshi-seconds').textContent = Math.floor((diff % (1000*60)) / 1000).toString().padStart(2,'0');
+        }
+        update();
+        setInterval(update, 1000);
+    }
+    
+    // ========== CYCLE COUNTDOWN ==========
+    let cycleEndTime = null;
+    let cycleNumber = 1;
+    function loadCycleState() {
+        const savedEndTime = localStorage.getItem('cycleEndTime');
+        const savedCycleNumber = localStorage.getItem('cycleNumber');
+        const now = Date.now();
+        if (savedEndTime && parseInt(savedEndTime) > now) {
+            cycleEndTime = parseInt(savedEndTime);
+            cycleNumber = savedCycleNumber ? parseInt(savedCycleNumber) : 1;
+        } else {
+            cycleEndTime = now + 60 * 60 * 1000;
+            cycleNumber = savedCycleNumber ? parseInt(savedCycleNumber) + 1 : 1;
+            localStorage.setItem('cycleEndTime', cycleEndTime);
+            localStorage.setItem('cycleNumber', cycleNumber);
+        }
+    }
+    function updateCycleDisplay() {
+        const now = Date.now();
+        const remaining = Math.max(0, cycleEndTime - now);
+        document.getElementById('cycle-minutes').textContent = Math.floor(remaining / 60000).toString().padStart(2,'0');
+        document.getElementById('cycle-seconds').textContent = Math.floor((remaining % 60000) / 1000).toString().padStart(2,'0');
+        document.getElementById('cycle-number').textContent = cycleNumber + totalCyclesFromBackend;
+        if (remaining <= 0) {
+            cycleEndTime = Date.now() + 60 * 60 * 1000;
+            cycleNumber++;
+            localStorage.setItem('cycleEndTime', cycleEndTime);
+            localStorage.setItem('cycleNumber', cycleNumber);
+        }
+    }
+    function startCycleTimer() {
+        loadCycleState();
+        updateCycleDisplay();
+        setInterval(updateCycleDisplay, 1000);
+    }
+    
+    // ========== MUSIC ==========
+    const MUSIC_PLAYLIST = [
+        { name: '🎵 Alan Walker - Faded', id: 'H9t1I1H5fKY' },
+        { name: '🎧 The Chainsmokers - Closer', id: '2Vv-BfRqR5Q' },
+        { name: '🔊 Marshmello - Alone', id: '60ItHLz5WEA' },
+        { name: '💿 Martin Garrix - Animals', id: 'nYh-n7EOtMA' },
+        { name: '🎶 Avicii - Wake Me Up', id: 'JGwWNGJdvx8' },
+        { name: '🔥 Calvin Harris - Summer', id: 'YqeW9_5kURI' },
+        { name: '🕺 Mark Ronson - Uptown Funk', id: 'OPf0YbXqDm0' },
+        { name: '⭐ The Kid LAROI - Stay', id: 'PT2_F-1esPk' },
+        { name: '⚡ Imagine Dragons - Believer', id: '6ONRf7h3Mdk' }
+    ];
+    let currentTrackIndex = 0, isMusicPlaying = false, musicIframe = null;
+    function setupMusic() {
+        musicIframe = document.getElementById('youtube-music');
+        const toggleBtn = document.getElementById('music-toggle');
+        const nowPlaying = document.getElementById('now-playing');
+        if (!musicIframe) return;
+        currentTrackIndex = Math.floor(Math.random() * MUSIC_PLAYLIST.length);
+        if (nowPlaying) nowPlaying.innerText = MUSIC_PLAYLIST[currentTrackIndex].name;
+        function playTrack(idx) {
+            const track = MUSIC_PLAYLIST[idx % MUSIC_PLAYLIST.length];
+            musicIframe.src = `https://www.youtube.com/embed/${track.id}?autoplay=1&loop=1&playlist=${track.id}`;
+            if (nowPlaying) nowPlaying.innerText = track.name;
+            currentTrackIndex = idx;
+            isMusicPlaying = true;
+            if (toggleBtn) toggleBtn.innerHTML = '🔊 PLAY';
+        }
+        function stopMusic() {
+            musicIframe.src = '';
+            isMusicPlaying = false;
+            if (toggleBtn) toggleBtn.innerHTML = '🔇 OFF';
+            if (nowPlaying) nowPlaying.innerText = '🔇 Music Off';
+        }
+        if (toggleBtn) {
+            toggleBtn.onclick = (e) => {
+                e.stopPropagation();
+                if (isMusicPlaying) stopMusic();
+                else playTrack(currentTrackIndex);
+            };
+        }
+        setInterval(() => { if (isMusicPlaying) playTrack(currentTrackIndex + 1); }, 180000);
+    }
+    
+    // ========== FETCH REAL-TIME DATA ==========
+    async function fetchBTCPrice() {
+        try {
+            const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+            const data = await res.json();
+            btcPrice = data.bitcoin.usd;
+        } catch(e) { btcPrice = 65000; }
+    }
+    
+    async function fetchPumpFunData() {
+        try {
+            const res = await fetch(`https://frontend-api-v3.pump.fun/coins/${TOKEN_MINT}`);
+            const data = await res.json();
+            return {
+                marketCap: data.marketCap || 0,
+                price: data.priceUsd || 0,
+                volume24h: data.volume24h || 0,
+                liquidity: data.liquidity || 0,
+                complete: data.complete || false,
+                solRaised: data.liquidity || 0,
+                bondingPercent: data.bondingCurve?.percentage || 0
+            };
+        } catch(e) { return null; }
+    }
+    
+    async function fetchBackendStats() {
+        try {
+            const res = await fetch(`${API_URL}/api/stats/global`);
+            return await res.json();
+        } catch(e) { return null; }
+    }
+    
+    async function updateAllData() {
+        addStatusLog('Fetching real-time market data...', 'info');
+        
+        const [backendStats, pumpData] = await Promise.all([
+            fetchBackendStats(),
+            fetchPumpFunData()
+        ]);
+        
+        if (backendStats) {
+            totalCyclesFromBackend = backendStats.totalCycles || 0;
+            document.getElementById('total-holders').innerText = backendStats.totalHolders || 0;
+            document.getElementById('total-btc').innerText = backendStats.totalDistributed?.toFixed(6) || '0';
+            document.getElementById('total-usd').innerText = (backendStats.totalDistributed * btcPrice || 0).toLocaleString();
+            document.getElementById('total-cycles').innerText = backendStats.totalCycles || 0;
+            document.getElementById('accumulating-btc').innerText = backendStats.accumulatingBTC?.toFixed(6) || '0';
+            document.getElementById('accumulating-usd').innerText = (backendStats.accumulatingBTC * btcPrice || 0).toLocaleString();
+            document.getElementById('fee-wallet-info').innerText = `${backendStats.feeWalletSOL?.toFixed(4) || 0} SOL`;
+            document.getElementById('reward-wallet-info').innerText = `${backendStats.rewardWalletBTC?.toFixed(6) || 0} BTC`;
+            
+            if (backendStats.topHolders && backendStats.topHolders.length > 0) {
+                const container = document.getElementById('leaderboard-list');
+                container.innerHTML = backendStats.topHolders.map((h, i) => `
+                    <div class="leaderboard-row">
+                        <span class="leaderboard-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i+1}</span>
+                        <span class="leaderboard-wallet">${h.wallet.slice(0, 8)}...${h.wallet.slice(-4)}</span>
+                        <span class="leaderboard-balance">${h.balance.toLocaleString()}</span>
+                        <span class="leaderboard-percentage">${h.percentage.toFixed(2)}%</span>
+                        <span class="leaderboard-rewards">Pending</span>
+                    </div>
+                `).join('');
+            }
+            addStatusLog(`✅ Backend data: ${backendStats.totalHolders} holders, ${backendStats.totalCycles} cycles`, 'success');
+        }
+        
+        if (pumpData) {
+            document.getElementById('market-cap').innerHTML = `$${pumpData.marketCap?.toLocaleString() || 0}`;
+            document.getElementById('token-price').innerHTML = `$${pumpData.price?.toFixed(8) || 0}`;
+            document.getElementById('volume-24h').innerHTML = `$${pumpData.volume24h?.toLocaleString() || 0}`;
+            
+            const bondingPercent = pumpData.bondingPercent || Math.min(100, (pumpData.liquidity / 1000) * 100);
+            document.getElementById('bonding-percent').innerText = bondingPercent.toFixed(1);
+            document.getElementById('bonding-fill').style.width = `${bondingPercent}%`;
+            document.getElementById('bonding-fill').innerHTML = `${bondingPercent.toFixed(1)}%`;
+            document.getElementById('sol-raised').innerText = pumpData.liquidity?.toFixed(2) || '0';
+            
+            addStatusLog(`📊 Market Cap: $${pumpData.marketCap?.toLocaleString()} | Price: $${pumpData.price?.toFixed(8)} | Volume: $${pumpData.volume24h?.toLocaleString()}`, 'info');
+        }
+        
+        addStatusLog('✅ Data refresh complete', 'success');
+    }
+    
+    // ========== INITIALIZE ==========
+    window.onload = async () => {
+        addStatusLog('SATOSHI PROTOCOL v1.0 - BTC Reward System', 'info');
+        addStatusLog('Connecting to Solana blockchain...', 'info');
+        addStatusLog('
